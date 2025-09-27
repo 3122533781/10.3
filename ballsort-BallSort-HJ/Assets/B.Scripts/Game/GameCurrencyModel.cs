@@ -289,9 +289,23 @@ namespace ProjectSpace.Lei31Utils.Scripts.Framework.App
                 case GoodSubType2.RevocationTool:
                     revocationTool.Value += 1;
                     break;
+                case GoodSubType2.Remove:
+                    removeTool.Value += 1;
+                    break;
+
             }
 
         }
+
+        public string  OpenCollectionPackage(GoodSubType2 type)
+        {
+           return CollectionManager.Instance.Unlock(type);
+
+        }
+
+
+
+
         public bool CanUseTool(GoodType goodType, GoodSubType goodSubType)
         {
             var res = false;
@@ -327,7 +341,7 @@ namespace ProjectSpace.Lei31Utils.Scripts.Framework.App
 
             addPipe = new PersistenceData<int>("AppCurrencyModel_AddPipe", 2);
             revocationTool = new PersistenceData<int>("AppCurrencyModel_RevocationTool", 5);
-
+            removeTool=new PersistenceData<int>("AppCurrencyModel_RemoveTool", 1);
             starNumber = new PersistenceData<int>("AppCurrencyModel_StarNumber", 0);
             GetMoneyCount = new PersistenceData<int>("AppCurrencyModel_MoneyNumber", 0);
         }
@@ -358,5 +372,6 @@ namespace ProjectSpace.Lei31Utils.Scripts.Framework.App
         public PersistenceData<int> _diamond;
         private PersistenceData<int> addPipe; //添加管子数量
         private PersistenceData<int> revocationTool; //撤回道具
+        private PersistenceData<int> removeTool; //消除道具
     }
 }

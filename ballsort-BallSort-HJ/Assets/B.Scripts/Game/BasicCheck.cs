@@ -17,7 +17,7 @@ public class BasicCheck : MonoBehaviour
         if (!Game.Instance.IsBasicComponentLoaded)
         {
             GameObject prefab = Resources.Load(BasicComponentPath) as GameObject;
-            GameObject target = Instantiate(prefab, null);
+           GameObject target = Instantiate(prefab, null);
             target.transform.position = Vector3.zero;
         }
 

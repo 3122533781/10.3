@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 
 public class CheckinSystem : GameSystem
 {
@@ -33,7 +34,21 @@ public class CheckinSystem : GameSystem
     public override void Destroy()
     {
     }
+    public GoodSubType2  GetTodayReward()
+    {
+        // 确定今天是周期中的第几天
+        int dayIndex = CurrentCheckinDayIndex == -1 ? 0 : CurrentCheckinDayIndex;
 
+        // 从配置表中找到对应天的奖励
+        var config = CheckinConfig.Instance; // 假设你有单例
+        if (config != null && config.All != null && dayIndex < config.All.Count)
+        {
+            return config.All[dayIndex].Rewards[0].type;
+        }
+
+
+        return GoodSubType2.AddPipe;
+    }
     public bool HasCheckInToday
     {
         get

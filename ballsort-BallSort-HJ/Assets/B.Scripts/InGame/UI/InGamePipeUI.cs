@@ -264,6 +264,60 @@ namespace _02.Scripts.InGame.UI
                 fullPipeEff.Play();
                 SpinegameObject.SetActive(true);
                 skeletonGraphic.AnimationState.SetAnimation(0,"penshui", false);
+                if (BallLevelEdits.Count > 0)
+                {
+                    InGameBallUI topBall = BallLevelEdits.Peek();
+                    var tempType = topBall.GetBallData().type;
+                    Debug.Log("类型为" + topBall.GetBallData().type);
+                    switch (tempType)
+                    {
+                        case BallType.ID1:
+                            Debug.Log("ID1 对应的输出数据：比如「普通红球」或 100 分");
+                            EventManager.Emit("Completebowlplating", null);
+                            break;
+
+                        case BallType.ID2:
+                            Debug.Log("ID2 对应的输出数据：比如「特殊蓝球」或 200 分");
+                            // 示例：如果需要输出多个数据，可连续写 Debug
+                            Debug.Log("ID2 附加数据：额外获得 1 个道具");
+                            break;
+
+                        case BallType.ID3:
+                            Debug.Log("ID3 对应的输出数据：比如「稀有紫球」或 300 分");
+                            break;
+
+                        case BallType.ID4:
+                            Debug.Log("ID4 对应的输出数据：比如「炸弹球」或 400 分");
+                            break;
+
+                        case BallType.ID5:
+                            Debug.Log("ID5 对应的输出数据：比如「冰冻球」或 500 分");
+                            break;
+
+                        case BallType.ID6:
+                            Debug.Log("ID6 对应的输出数据：比如「加速球」或 600 分");
+                            break;
+
+                        case BallType.ID7:
+                            Debug.Log("ID7 对应的输出数据：比如「终极金球」或 1000 分");
+                            // 示例：输出数组/列表数据
+                            Debug.Log("ID7 奖励列表：[钻石*5, 金币*1000]");
+                            break;
+
+                        // 防止未来新增枚举值时遗漏（可选但推荐）
+                        default:
+                            Debug.Log("未定义的球类型：" + tempType + "，请检查枚举配置");
+                            break;
+                    }
+
+
+
+
+                }
+             
+
+
+
                 skeletonGraphic.AnimationState.Complete += OnAnimationComplete;
                 _isPlayed = true;
 

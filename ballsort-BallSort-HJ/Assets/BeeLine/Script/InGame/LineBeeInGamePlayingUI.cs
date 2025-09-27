@@ -56,12 +56,13 @@ public class LineBeeInGamePlayingUI : ElementUI<InGameLineBee>
 
     private void OnEnable()
     {
-       
 
+        InitQuests();
         _gotoBallSort.onClick.AddListener(GotoBallSort);
         skinEntryBtn.onClick.AddListener(OpenSkinMainUI);
         btnSetting.onClick.AddListener(ClickSetting);
         btncheckIn.onClick.AddListener(OpenCheck);
+        btnCollection.onClick.AddListener(OpenCollection);
         btnTask.onClick.AddListener(OpenTask);
         //_isSettingPanelShow = false;
         //_settingPanelRect.SetAnchoredPositionY(_hideSettingPanelY);
@@ -177,10 +178,61 @@ public class LineBeeInGamePlayingUI : ElementUI<InGameLineBee>
     {
         DialogManager.Instance.GetDialog<CheckinDialog>().ShowDialog();
     }
+    private void OpenCollection()
+    {
+        DialogManager.Instance.GetDialog<CollectionDialog>().Show();
+    }
+
+
     public void GetPower()
     {
         DialogManager.Instance.GetDialog<PowerGetDialog>().ShowDialog();
     }
+
+    private void InitQuests()
+    {
+        QuestConfigs configs = null;
+      
+            configs = Resources.Load<QuestConfigs>("Configs/QuestConfig");
+        List<Quest> quests = GameDataManager.Instance.GetQuest();
+
+        List<Quest> data;
+        if (quests != null)
+            data = new List<Quest>(quests);
+        else
+            data = new List<Quest>();
+        List<Quest> questList = new List<Quest>();
+        foreach (QuestConfig config in configs.quests)
+        {
+            var exist = data.Find(i => i.ID == config.ID);
+            questList.Add(new Quest()
+            {
+                ID = config.ID,
+                questType = config.questType,
+               
+                rewardCount = config.rewardCount,
+                status = (exist != null) ? exist.status : QuestStatus.Pendding,
+                finishedCount = (exist != null) ? exist.finishedCount : 0,
+                targetCount = config.targetCount,
+                description = config.description,
+                date = (exist != null) ? exist.date : GetDateString(System.DateTime.Now)
+            });
+        }
+        foreach (Quest quest in questList)
+        {
+            if (quest.date != GetDateString(System.DateTime.Now))
+            {
+                quest.finishedCount = 0;
+                quest.status = QuestStatus.Pendding;
+                quest.date = GetDateString(System.DateTime.Now);
+            }
+        }
+      
+        GameDataManager.Instance.SetQuest(questList);
+    }
+
+
+
 
     private void EnterGame()
     {
@@ -235,7 +287,10 @@ public class LineBeeInGamePlayingUI : ElementUI<InGameLineBee>
     //        }
     //    });
     //}
-
+    private string GetDateString(System.DateTime date)
+    {
+        return date.ToString("yyyy-MM-dd");
+    }
     private void Refresh()
     {
         _textLevel.text = $"{LineBee.Instance.LevelModel.MaxUnlockLevel.Value} LEVEL";
@@ -267,6 +322,7 @@ public class LineBeeInGamePlayingUI : ElementUI<InGameLineBee>
     [SerializeField] private Button skinEntryBtn;
     [SerializeField] private Button btnSetting;
     [SerializeField] private Button btncheckIn;
+    [SerializeField] private Button btnCollection;
     [SerializeField] private Button btnTask;
     [SerializeField] private Button Playbtn;
     [SerializeField] private Button _btnGetCoin;

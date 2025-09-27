@@ -67,7 +67,7 @@ public class CheckinDialog : Dialog
         JobUtils.Delay(0.5f, () =>
         {
             Deactivate();
-            DialogManager.Instance.GetDialog<GetRewardDialog>().Init(GoodSubType2.AddPipe);
+            DialogManager.Instance.GetDialog<GetRewardDialog>().Init(Game.Instance.GetSystem<CheckinSystem>().GetTodayReward());
             //if (App.Instance.GetSystem<CheckinSystem>().CurrentCheckinDayIndex > 0)
             //{
             //    App.Instance.GetSystem<RatingSystem>().CheckAndShowRating();

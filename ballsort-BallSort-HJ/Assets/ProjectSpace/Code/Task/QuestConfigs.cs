@@ -10,22 +10,31 @@ public enum QuestType
     Completechopsticksplating,
     Completeknifeplating
 }
+public enum QuestStatus
+{
+    Pendding,
+    Finished,
+    Claimed
+}
 [System.Serializable]
     public struct QuestConfig
     {
-        public int ID;
+    public int ID;
 
-        public GoodSubType2 rewardType;
+    public GoodSubType2 rewardType;
 
-        public QuestType questType;
+    public QuestType questType;
 
-        public int rewardCount;
+    public QuestStatus status;
 
-        public int targetCount;
 
-        public string description;
+    public int rewardCount;
 
-    }
+    public int targetCount;
+
+    public string description;
+
+}
     public class QuestConfigs : ScriptableObject
     {
         public QuestConfig[] quests;

@@ -56,6 +56,11 @@ public enum GoodSubType2
 {
     RevocationTool,
     AddPipe,
+    Remove,
+    collection1,
+    collection2,
+    collection3,
+    collection4,
 }
 
 [System.Serializable]
