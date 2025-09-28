@@ -15,15 +15,15 @@ MonoBehaviour:
   All:
   - DayNumber: 1
     Rewards:
-    - type: 3
+    - type: 0
       Count: 1
   - DayNumber: 2
     Rewards:
-    - type: 4
+    - type: 1
       Count: 1
   - DayNumber: 3
     Rewards:
-    - type: 5
+    - type: 3
       Count: 1
   - DayNumber: 4
     Rewards:
@@ -31,11 +31,11 @@ MonoBehaviour:
       Count: 1
   - DayNumber: 5
     Rewards:
-    - type: 6
+    - type: 5
       Count: 1
   - DayNumber: 6
     Rewards:
-    - type: 5
+    - type: 6
       Count: 1
   - DayNumber: 7
     Rewards:

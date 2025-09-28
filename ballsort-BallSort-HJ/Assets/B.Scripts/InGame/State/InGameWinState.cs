@@ -20,6 +20,7 @@ namespace _02.Scripts.InGame.State
 
         private void HandleStatic()
         {
+            WXSDKManager.Instance.ReportScore(1);
             StaticModule.CompletedStage(Game.Instance.LevelModel.EnterLevelID,
                 Game.Instance.LevelModel.LevelAttemptNum.Value,
                 0, Game.Instance.LevelModel.CopiesType);

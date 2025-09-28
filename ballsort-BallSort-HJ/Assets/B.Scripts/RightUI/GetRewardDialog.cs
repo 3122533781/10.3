@@ -62,7 +62,7 @@ public class GetRewardDialog : Dialog
         bool isTargetType = _targetRewardTypes.Contains(rewardType);
         games[0].SetActive(isTargetType);
         games[1].SetActive(!isTargetType);
-
+        Debug.Log("³ö");
         base.ShowDialog();
         icon.sprite = Resources.Load<Sprite>($"Chest/{rewardType}");
         icon.SetNativeSize();

@@ -6,6 +6,7 @@ using Fangtang.Utils;
 using Newtonsoft.Json;
 using UnityEngine.Scripting;
 using UnityEngine.UI;
+using Newtonsoft.Json.Bson;
 public enum WXReportSceneType
 {
     WXInitSuccess = 1001,//微信SDK初始化成功
@@ -49,7 +50,7 @@ public class WXSDKManager : Singleton<WXSDKManager>
     private RawImage RankBody;
     private Canvas RankingCanvas;
     private GameObject RankMask;
-
+    private GameObject ShareMask;
     private bool intestitalReady = false;
     private Action<bool> shareCallback;
     private DateTime shareTime;
@@ -499,6 +500,10 @@ public class WXSDKManager : Singleton<WXSDKManager>
         this.RankBody = RankBody;
         this.RankMask = rankMask;
     }
+    public void InitShareCanvas(GameObject shareMask)
+    {
+        this.ShareMask = shareMask;
+    }
     void InitWXForRank()
     {
         /**
@@ -579,12 +584,20 @@ public class WXSDKManager : Singleton<WXSDKManager>
         string msg = JsonUtility.ToJson(msgData);
         openDataContext.PostMessage(msg);
     }
-    
+    public void ShowShare()
+    {
+        ShareMask.gameObject.SetActive(true);
+
+    }
     public void HideFriendRand()
     {
         RankMask.gameObject.SetActive(false);
         RankBody.gameObject.SetActive(false);
         WX.HideOpenData();
+    }
+    public void HideShareDialog()
+    {
+        ShareMask.gameObject.SetActive(false);
     }
 
     public void ShareFriendRand()

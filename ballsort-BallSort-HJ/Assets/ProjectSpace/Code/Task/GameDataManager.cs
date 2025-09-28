@@ -81,9 +81,12 @@ using UnityEngine;
             }
 
             // 2. 第二步：重置内存中的 gameData 为初始状态（与 Init 方法的默认值保持一致）
+
             gameData = new GameData();
-            gameData.currentLevelIndex = 1;       // 初始关卡
-            gameData.highestLevelIndex = 1;       // 初始最高关卡
+
+        gameData.quests = new List<Quest>();
+        gameData.currentLevelIndex = 1;       // 初始关卡
+        gameData.highestLevelIndex = 1;       // 初始最高关卡
             gameData.coin = 0;                    // 初始金币（可根据项目默认值调整）
             gameData.life = 5;                    // 初始生命（可根据项目默认值调整）
             gameData.disableShowNumberHit = false;// 显示数字命中（默认开启）

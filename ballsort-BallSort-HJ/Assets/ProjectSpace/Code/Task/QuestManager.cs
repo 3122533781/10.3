@@ -44,7 +44,7 @@ public class QuestManager : MonoSingleton<QuestManager>, Prime31.IObjectInspecta
     private void CompletebowlplatingListener(Object param)
     {
         AddQuestFinishCount(QuestType.Completebowlplating);
-        if(!GetQuestStatus(QuestType.Completebowlplating))
+        if(GetQuestStatus(QuestType.Completebowlplating))
         DialogManager.Instance.GetDialog<GetRewardDialog>().Init(GoodSubType2.AddPipe);
     }
 

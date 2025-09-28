@@ -62,6 +62,8 @@ public class LineBeeInGamePlayingUI : ElementUI<InGameLineBee>
         skinEntryBtn.onClick.AddListener(OpenSkinMainUI);
         btnSetting.onClick.AddListener(ClickSetting);
         btncheckIn.onClick.AddListener(OpenCheck);
+        btnFriendRank.onClick.AddListener(OpenRanking);
+        ShareBtn.onClick.AddListener(ShareDialog);
         btnCollection.onClick.AddListener(OpenCollection);
         btnTask.onClick.AddListener(OpenTask);
         //_isSettingPanelShow = false;
@@ -105,7 +107,10 @@ public class LineBeeInGamePlayingUI : ElementUI<InGameLineBee>
             Debug.Log("_balls 已隐藏");
         }
     }
-
+    private void ShareDialog()
+    {
+        WXSDKManager.Instance.ShowShare();
+    }
     private void OnDressUpDialogClosed()
     {
         // 皮肤UI关闭时，显示_balls
@@ -182,7 +187,10 @@ public class LineBeeInGamePlayingUI : ElementUI<InGameLineBee>
     {
         DialogManager.Instance.GetDialog<CollectionDialog>().Show();
     }
-
+    private void OpenRanking()
+    {
+        WXSDKManager.Instance.ShowFriendRand();
+    }
 
     public void GetPower()
     {
@@ -322,6 +330,8 @@ public class LineBeeInGamePlayingUI : ElementUI<InGameLineBee>
     [SerializeField] private Button skinEntryBtn;
     [SerializeField] private Button btnSetting;
     [SerializeField] private Button btncheckIn;
+    [SerializeField] private Button btnFriendRank;
+    [SerializeField] private Button ShareBtn;
     [SerializeField] private Button btnCollection;
     [SerializeField] private Button btnTask;
     [SerializeField] private Button Playbtn;

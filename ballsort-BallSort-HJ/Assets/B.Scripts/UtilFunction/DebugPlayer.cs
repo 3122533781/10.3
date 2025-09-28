@@ -68,6 +68,8 @@ public class DebugPlayer : IDebugPage
             SoyProfile.DelaySet(SoyProfileConst.GameToolProgress, SoyProfileConst.GameToolProgressDefault, 1);
 
             PlayerPrefs.DeleteAll();
+            GameDataManager.Instance.ClearAllData();
+
         }
 
         if (GUILayout.Button("Open Redeem"))

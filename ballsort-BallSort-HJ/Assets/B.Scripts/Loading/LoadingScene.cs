@@ -22,7 +22,12 @@ public class LoadingScene : MonoBehaviour, IObjectInspectable
 
     private void CheckThirdLogin()
     {
-        StartGuestLogin();
+        WXSDKManager.Instance.Init(res =>
+        {
+            Debug.Log("WXSDK inited:" + res);
+            StartGuestLogin();
+        });
+       
     }
 
     private void StartGuestLogin()
@@ -101,11 +106,10 @@ public class LoadingScene : MonoBehaviour, IObjectInspectable
 
     private void GoToNextScene()
     {
-        if (!Game.Instance.Model.IsWangZhuan())
+       
             TransitionManager.Instance.Transition(0.5f, () => { SceneManager.LoadScene("InGame"); },
                 0.5f);
-        else TransitionManager.Instance.Transition(0.5f, () => { SceneManager.LoadScene("InGameScenario"); },
-                0.5f);
+       
     }
 
     #region redeem

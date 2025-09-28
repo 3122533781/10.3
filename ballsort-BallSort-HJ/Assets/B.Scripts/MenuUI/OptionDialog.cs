@@ -12,6 +12,8 @@ public class OptionDialog : Dialog
     [SerializeField] private ToggleButton toggleShake;
 
     [SerializeField] protected Button closeBtn;
+    [SerializeField] protected Button closeBtn2;
+    [SerializeField] private Button GiveButton;
     [SerializeField] protected Button levelBtn;
     [SerializeField] protected Button languageBtn;
     [SerializeField] protected Button termOfUseBtn;
@@ -19,7 +21,7 @@ public class OptionDialog : Dialog
     [SerializeField] public Text showText;
 
     [SerializeField] private Image maskBG;
-
+    [SerializeField] private List<GameObject> butttons;
     private bool isInit;
 
     public void Init()
@@ -28,11 +30,18 @@ public class OptionDialog : Dialog
         toggleSounds.IsOn = AudioManager.Instance.Model.IsSoundOpen;
         toggleShake.IsOn = VibrationManager.Instance.IsOpen;
         isInit = true;
+     
+
     }
 
     public override void ShowDialog()
     {
         base.ShowDialog();
+        bool IsShow = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == "InGame";
+        foreach (var temp in butttons)
+        {
+            temp.gameObject.SetActive(!IsShow);
+        }
         if (!isInit)
             Init();
     }
@@ -45,6 +54,8 @@ public class OptionDialog : Dialog
         termOfUseBtn.onClick.AddListener(ClickTermsButton);
         privacyPolicyBtn.onClick.AddListener(ClickPrivacyButton);
         closeBtn.onClick.AddListener(CloseMenuBtn);
+        closeBtn2.onClick.AddListener(CloseMenuBtn);
+        GiveButton.onClick.AddListener(GiveUp);
         levelBtn.onClick.AddListener(ClickLevelBtn);
         languageBtn.onClick.AddListener(ClicklanguageBtn);
     }
@@ -53,8 +64,9 @@ public class OptionDialog : Dialog
     {
         toggleSounds.OnValueChange -= ToggleSoundChange;
         toggleShake.OnChange -= ToggleShakeChange;
-
+        GiveButton.onClick.RemoveListener(GiveUp);
         closeBtn.onClick.RemoveListener(CloseMenuBtn);
+        closeBtn2.onClick.RemoveListener(CloseMenuBtn);
         levelBtn.onClick.RemoveListener(ClickLevelBtn);
         languageBtn.onClick.RemoveListener(ClicklanguageBtn);
         termOfUseBtn.onClick.RemoveListener(ClickTermsButton);
@@ -72,7 +84,13 @@ public class OptionDialog : Dialog
         VibrationManager.Instance.SelectedBlockImpact();
         //OptionObj.SetActive(false);
     }
+    private void GiveUp()
+    {
+        DialogManager.Instance.GetDialog<OptionDialog>().CloseDialog();
 
+        TransitionManager.Instance.Transition(0.5f, () => { SceneManager.LoadScene("InGame"); },
+            0.5f);
+    }
     public void ClickLevelBtn()
     {
         DialogManager.Instance.GetDialog<LevelUIDialog>().ShowDialog();
