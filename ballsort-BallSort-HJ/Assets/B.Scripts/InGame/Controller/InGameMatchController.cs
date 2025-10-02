@@ -47,6 +47,8 @@ namespace _02.Scripts.InGame.Controller
 
             if (_popBallUI)
             {
+                Debug.Log("类型为" + clickPipeUI._pipeData.exclusiveType + "  " + _popBallUI.GetBallData().type);
+
                 if (clickPipeUI.CanPushBallLimit(_popBallUI.GetBallData()) || clickPipeUI == _popPipeUI || _isCoercion)
                 {
                     _pushPipeUI = clickPipeUI;
@@ -78,6 +80,7 @@ namespace _02.Scripts.InGame.Controller
                 _popBallUI = polBall;
             }
         }
+
         public InGameBallUI FlyBall()
         {
             return _popBallUI;
@@ -98,7 +101,7 @@ namespace _02.Scripts.InGame.Controller
         {
             _popPipeUI = null;
             _pushPipeUI = null;
-            _popPipeUI = null;
+            _popBallUI = null; // 修复原代码重复赋值问题
             _playerStep = new Stack<List<InGamePipeUI>>();
             _isPushOnAnime = false;
             _isPopOnAnime = false;
@@ -128,12 +131,16 @@ namespace _02.Scripts.InGame.Controller
             _isPopOnAnime = setAnime;
         }
 
+        /// <summary>
+        /// 完整的 PushBallAndFly 方法（含 OnComplete 空管填充逻辑）
+        /// </summary>
         private void PushBallAndFly(InGamePipeUI inGamePipeUI, InGamePipeUI pushPipeUI, InGameBallUI ballUI)
         {
             var timeScale = 1;
-            var emptyRectTransform = pushPipeUI.GetAndInitPushToPos(ballUI,ballUI.GetBallData());
+            // 修复：原代码可能漏传 ballData，补充传入球的实际数据
+            var emptyRectTransform = pushPipeUI.GetAndInitPushToPos(ballUI, ballUI.GetBallData());
             emptyRectTransform.gameObject.GetComponent<Image>().SetAlpha(0);
-           var popPipe = inGamePipeUI;
+            var popPipe = inGamePipeUI; // 原管子（推球的来源管）
             pushPipeUI.PushBall(ballUI);
 
             SetPushIsAnime(true);
@@ -150,12 +157,13 @@ namespace _02.Scripts.InGame.Controller
                     _popPipeUI.CheckTop();
                 }
                 RectTransform ballRect = ballUI.GetComponent<RectTransform>();
-       
+
                 sequence.Append(ballUI.transform.DOMove(bottomPosition, dropSpeed * timeScale))
                         .Join(ballUI.transform.DORotate(Vector3.zero, dropSpeed * timeScale).SetEase(Ease.InOutSine))
                         .OnComplete(() =>
                         {
-                          ballUI.transform.SetParent(pushPipeUI.ballVerticalLayout.transform, true);
+                            // 1. 原有逻辑：设置球的父物体、重置动画状态
+                            ballUI.transform.SetParent(pushPipeUI.ballVerticalLayout.transform, true);
                             ballUI.SetPushAnime(null);
                             pushPipeUI.TriggerFullEff();
                             Context.CheckIsOver();
@@ -165,9 +173,36 @@ namespace _02.Scripts.InGame.Controller
                             _isStartTwoAnime = false;
                             SetIsDropAnime(false);
                             SetPushIsAnime(false);
+
+                            // 2. 新增核心逻辑：检查原管子（inGamePipeUI）是否为空，若空则填充新球
+                            if (inGamePipeUI != null) // 原管子空引用检查
+                            {
+                                // 检查原管子的球栈是否为空
+                                if (inGamePipeUI.BallLevelEdits.Count == 0)
+                                {
+                                    // 通过 Context 获取 Model，调用填充方法
+                                    if (Context != null && Context.CellMapModel != null)
+                                    {
+                                        bool fillSuccess = Context.CellMapModel.TryFillEmptyPipe(inGamePipeUI);
+                                        if (fillSuccess)
+                                        {
+                                            Debug.Log($"[InGameMatchController] 原管子（{inGamePipeUI.name}）为空，已自动填充新球");
+                                        }
+                                    }
+                                    else
+                                    {
+                                        Debug.LogWarning("[InGameMatchController] Context 或 Model 未初始化，无法填充空管");
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                Debug.LogWarning("[InGameMatchController] 原管子（inGamePipeUI）为空，无法检查空管状态");
+                            }
                         })
                         .OnKill(() =>
                         {
+                            // 原有 OnKill 逻辑保留
                             ballUI.SetPushAnime(null);
                             pushPipeUI.TriggerFullEff();
                             Context.CheckIsOver();

@@ -15,6 +15,7 @@ namespace ProjectSpace.BubbleMatch.Scripts.Util
     public class SpriteManager : ScriptableSingleton<SpriteManager>
     {
         [Header("管子")][SerializeField] private Sprite pipeIcon;
+        [Header("头")][SerializeField] private List<Sprite> headIcon;
         [Header("球")][SerializeField] private List<Sprite> ballIcon;
         [Header("？球")][SerializeField] private Sprite grayBallIcon;
         [Header("皮肤数据")][SerializeField] private SkinDataList_SO skinData;
@@ -172,7 +173,21 @@ namespace ProjectSpace.BubbleMatch.Scripts.Util
         {
             return pipeIcon;
         }
+        public Sprite HeadIcon(Typeexclusive temp)
+        {
+            switch(temp)
+                {
+                case Typeexclusive.None:
+                 return   headIcon[0];
+                    break;
+                case Typeexclusive.Number2:
+                    return headIcon[1];
+                    break;
 
+
+            }
+            return headIcon[0];
+        }
         public Sprite GetBallIcon(bool levelDataBlindBox, BallType ballType)
         {
             if (levelDataBlindBox)

@@ -10,6 +10,7 @@ namespace _02.Scripts.LevelEdit
     {
         [SerializeField] private VerticalLayoutGroup verticalLayoutGroup;
         [SerializeField] private Image pipe;
+        [SerializeField] private Image head;
         [SerializeField] private BallLevelEdit ballPrefab;
         public PipeData _pipeData;
         public Stack<BallLevelEdit> _ballLevelEdits = new Stack<BallLevelEdit>();
@@ -19,7 +20,8 @@ namespace _02.Scripts.LevelEdit
             _pipeData = pipeData;
             pipe.sprite = SpriteManager.Instance.GetPipeIcon();
             pipe.rectTransform.sizeDelta = UtilClass.GetPipeSize(_pipeData.pipeCapacity);
-
+            head.sprite = SpriteManager.Instance.HeadIcon(pipeData.exclusiveType);
+           // pipe.rectTransform.sizeDelta = UtilClass.GetPipeSize(_pipeData.pipeCapacity);
             foreach (var data in _pipeData.ballDataStack)
             {
                 var obj = Instantiate(ballPrefab, verticalLayoutGroup.transform);

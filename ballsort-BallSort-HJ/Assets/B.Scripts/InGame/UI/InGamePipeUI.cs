@@ -27,7 +27,7 @@ namespace _02.Scripts.InGame.UI
         [SerializeField]
         private PipeSizeController pipeController;
 
-        [SerializeField] private InGameBallUI ballPrefab;
+        [SerializeField] public InGameBallUI ballPrefab;
         [SerializeField] private Button pipeButton;
 
         [SerializeField] public RectTransform popToPos;
@@ -37,12 +37,12 @@ namespace _02.Scripts.InGame.UI
         [SerializeField] private ParticleSystem fullPipeEff;
         [SerializeField] private SkeletonGraphic skeletonGraphic;
         [SerializeField] private GameObject SpinegameObject;
-
+        [SerializeField] private Image image;
         [SerializeField] private RectTransform FenJieXian;
         public readonly Common.Stack<InGameBallUI> BallLevelEdits = new Common.Stack<InGameBallUI>();
         public bool isAddPipe;
-        private List<RectTransform> _emptyList = new List<RectTransform>();
-        private PipeData _pipeData;
+        public List<RectTransform> _emptyList = new List<RectTransform>();
+        public PipeData _pipeData;
         private bool _isPlayed;
 
         private void OnEnable()
@@ -118,6 +118,7 @@ namespace _02.Scripts.InGame.UI
         public void InitPipe(PipeData initPipeData)
         {
             _pipeData = initPipeData;
+            image.sprite = SpriteManager.Instance.HeadIcon(initPipeData.exclusiveType);
             pipeController.SetPipe(_pipeData);
             SetPipeSize();
 

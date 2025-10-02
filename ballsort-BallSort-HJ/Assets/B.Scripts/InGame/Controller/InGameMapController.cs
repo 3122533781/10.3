@@ -72,6 +72,9 @@ namespace _02.Scripts.InGame.Controller
 
         #region PipeSpawn&Destory
 
+        /// <summary>
+        /// 初始化所有管子：激活的生成UI，未激活的仅存数据
+        /// </summary>
         private void InitAllPipe()
         {
             var model = Context.GetModel<InGameModel>();
@@ -79,26 +82,91 @@ namespace _02.Scripts.InGame.Controller
             var pos = GameStage.Instance.spawnRectTransform;
             var pos2 = GameStage.Instance.spawnRectTransform2;
             var index = 1;
-            var count = Context.GetModel<InGameModel>().LevelData.pipeDataList.Count;
-            var a = (count + 1) / 2;
+            var totalPipeCount = model.LevelData.pipeDataList.Count;
+            var firstLineMaxCount = (totalPipeCount + 1) / 2; // 第一行最大管子数
 
-            //init
-            foreach (var pipeData in Context.GetModel<InGameModel>().LevelData.pipeDataList)
+            // 清空未激活管子列表，避免残留旧数据
+            model.InactivePipeDataList.Clear();
+
+            foreach (var pipeData in model.LevelData.pipeDataList)
             {
-                var spawnPos = pos;
-                if (index > a && count > 5)
+                if (pipeData.isactive == IsActive.Istrue)
                 {
-                    spawnPos = pos2;
-                }
+                    // 1. 激活状态：正常生成管子UI
+                    var spawnPos = pos;
+                    // 超过第一行最大数时，放到第二行
+                    if (index > firstLineMaxCount && totalPipeCount > 5)
+                    {
+                        spawnPos = pos2;
+                    }
 
-                var spawnObj = Instantiate(prefab, spawnPos.transform);
-                Context.Views.Add(spawnObj);
-                spawnObj.InitPipe(pipeData);
-                spawnObj.name = $"Pipe_{index}";
-                model.LevelPipeList.Add(spawnObj);
-                model.temp = model.LevelPipeList.Count;
-                index++;
+                    var spawnObj = Instantiate(prefab, spawnPos.transform);
+                    Context.Views.Add(spawnObj);
+                    spawnObj.InitPipe(pipeData); // 传递完整管子数据
+                    spawnObj.name = $"Pipe_Active_{index}"; // 命名区分激活状态
+                    model.LevelPipeList.Add(spawnObj);
+                    model.temp = model.LevelPipeList.Count; // 更新当前激活管子数
+                    index++;
+                }
+                else
+                {
+                    // 2. 未激活状态：仅存数据，不生成UI
+                    model.InactivePipeDataList.Add(pipeData);
+                    Debug.Log($"未激活管子已存入列表，当前未激活数量：{model.InactivePipeDataList.Count}");
+                }
             }
+
+            // 生成后重建布局，确保UI位置正确
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)GameStage.Instance.spawnPanel.transform);
+        }
+
+        /// <summary>
+        /// 新增方法：激活指定索引的未显示管子（从InactivePipeDataList取出并生成UI）
+        /// </summary>
+        /// <param name="inactiveIndex">未激活管子在列表中的索引</param>
+        /// <param name="callBack">激活完成后的回调</param>
+        public void ActivateInactivePipe(int inactiveIndex, Action callBack = null)
+        {
+            var model = Context.GetModel<InGameModel>();
+            // 校验索引合法性
+            if (inactiveIndex < 0 || inactiveIndex >= model.InactivePipeDataList.Count)
+            {
+                Debug.LogError($"激活失败：未激活管子索引 {inactiveIndex} 超出范围");
+                callBack?.Invoke();
+                return;
+            }
+
+            var prefab = GameStage.Instance.cellPrefab;
+            var pos = GameStage.Instance.spawnRectTransform;
+            var pos2 = GameStage.Instance.spawnRectTransform2;
+            var totalActiveCount = model.LevelPipeList.Count;
+            var totalPipeCount = model.LevelData.pipeDataList.Count;
+            var firstLineMaxCount = (totalPipeCount + 1) / 2;
+
+            // 1. 取出未激活管子数据
+            var pipeData = model.InactivePipeDataList[inactiveIndex];
+            // 2. 确定生成位置（按原逻辑分配到第一/二行）
+            var spawnPos = pos;
+            if (totalActiveCount + 1 > firstLineMaxCount && totalPipeCount > 5)
+            {
+                spawnPos = pos2;
+            }
+
+            // 3. 生成管子UI
+            var spawnObj = Instantiate(prefab, spawnPos.transform);
+            Context.Views.Add(spawnObj);
+            spawnObj.InitPipe(pipeData);
+            spawnObj.name = $"Pipe_Activated_{totalActiveCount + 1}"; // 命名区分激活操作
+            // 4. 更新列表：从未激活列表移除，加入激活列表
+            model.LevelPipeList.Add(spawnObj);
+            model.InactivePipeDataList.RemoveAt(inactiveIndex);
+            model.temp = model.LevelPipeList.Count;
+
+            // 5. 重建布局，确保新生成的管子位置正确
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)GameStage.Instance.spawnPanel.transform);
+            Debug.Log($"成功激活管子，当前激活数量：{model.LevelPipeList.Count}，剩余未激活数量：{model.InactivePipeDataList.Count}");
+
+            callBack?.Invoke();
         }
 
         public void AddNewPipe(Action callBack)
@@ -113,30 +181,40 @@ namespace _02.Scripts.InGame.Controller
             var prefab = GameStage.Instance.cellPrefab;
             var pos = GameStage.Instance.spawnRectTransform;
             var pos2 = GameStage.Instance.spawnRectTransform2;
-            var index = Context.GetModel<InGameModel>().LevelData.pipeDataList.Count;
+            var index = model.LevelData.pipeDataList.Count;
 
-            //init
+            // 确定新管子生成位置
             var spawnPos = pos;
             if (index > 5)
             {
                 spawnPos = pos2;
             }
 
-            var addPipe = model.LevelPipeList[model.LevelPipeList.Count - 1];
+            var lastActivePipe = model.LevelPipeList.Count > 0
+                ? model.LevelPipeList[model.LevelPipeList.Count - 1]
+                : null;
 
-            if (model.IsUseAddPipeTool() && addPipe.CanAddPipeSize())
+            if (model.IsUseAddPipeTool() && lastActivePipe != null && lastActivePipe.CanAddPipeSize())
             {
-                addPipe.AddPipeSize();
+                // 工具逻辑：增加现有管子容量
+                lastActivePipe.AddPipeSize();
                 callBack?.Invoke();
             }
             else if (!model.IsUseAddPipeTool())
             {
+                // 正常逻辑：生成新管子（默认激活）
                 var spawnObj = Instantiate(prefab, spawnPos.transform);
                 Context.Views.Add(spawnObj);
-                spawnObj.InitPipe(new PipeData(PipeCapacity.Capacity1));
+                var newPipeData = new PipeData(PipeCapacity.Capacity1)
+                {
+                    isactive = IsActive.Istrue // 新增管子默认激活
+                };
+                spawnObj.InitPipe(newPipeData);
                 spawnObj.isAddPipe = true;
-                spawnObj.name = $"Pipe_{index + 1}";
+                spawnObj.name = $"Pipe_New_{index + 1}";
                 model.LevelPipeList.Add(spawnObj);
+                // 同步更新关卡数据列表（可选，根据业务需求）
+                model.LevelData.pipeDataList.Add(newPipeData);
 
                 callBack?.Invoke();
             }
@@ -147,13 +225,20 @@ namespace _02.Scripts.InGame.Controller
         private void CleanAllPipe()
         {
             var model = Context.GetModel<InGameModel>();
-            foreach (var oldPipe in model.LevelPipeList)
+            // 1. 销毁所有激活的管子UI
+            foreach (var activePipe in model.LevelPipeList)
             {
-                DestroyImmediate(oldPipe.gameObject);
+                if (activePipe != null)
+                {
+                    DestroyImmediate(activePipe.gameObject);
+                }
             }
-
+            // 2. 清空所有管子列表（包括未激活数据列表）
             model.LevelPipeList.Clear();
+            model.InactivePipeDataList.Clear();
+            model.temp = 0;
 
+            // 3. 清空匹配控制器数据
             Context.GetController<InGameMatchController>().CleanAllData();
         }
 
@@ -168,72 +253,73 @@ namespace _02.Scripts.InGame.Controller
 
         private void SetSizeFitter()
         {
+            var model = Context.GetModel<InGameModel>();
             var spawn1Rect = (RectTransform)GameStage.Instance.spawnRectTransform.transform;
             var spawn2Rect = (RectTransform)GameStage.Instance.spawnRectTransform2.transform;
-            //管子容量
-            var pipeCapacity = Context.CellMapModel.LevelData.GetPipeCapacity();
-            //管子属性配置
-            var pipeConfig = UtilClass.GetSizeFitter(Context.CellMapModel.LevelData.pipeNumber, pipeCapacity);
-            //设置管子间上下左右间距
-           // GameStage.Instance.spawnPanel.spacing = pipeConfig.pipeHSpace;
+            // 管子容量：取激活管子的容量（未激活管子不影响布局）
+            var pipeCapacity = model.LevelPipeList.Count > 0
+                ? model.LevelPipeList[0]._pipeData.pipeCapacity
+                : PipeCapacity.Capacity3;
+            // 总管子数：用关卡配置的总数量（确保布局计算正确）
+            var totalPipeCount = model.LevelData.pipeDataList.Count;
+            var pipeConfig = UtilClass.GetSizeFitter((PipeNumber)totalPipeCount, pipeCapacity);
+
+            // 设置管子间距（原有逻辑保留）
             float spacing = pipeConfig.pipeWSpace - pipeConfig.pipeW;
-            var pipeCount = (int)Context.CellMapModel.LevelData.pipeNumber;
             InGameManager.Instance.root.localScale = Vector3.one;
-           // GameStage.Instance.spawnRectTransform.spacing = spacing;
-           // GameStage.Instance.spawnRectTransform2.spacing = spacing;
 
-            //设置预生成高度
-            var high = InGameManager.Instance.pipeSizeConfig.GetTotalHigh(pipeCapacity);
-            spawn1Rect.SetSizeDeltaY(high);
-            spawn2Rect.SetSizeDeltaY(Context.CellMapModel.LevelData.GetPipeCount() > 5 ? high : 0);
-            //小于5管不需要特殊处理适配，根据配置就行
-            //管子数量大于5会出现高度或者宽度溢出
-            if (pipeCount >= 5 && Context.CellMapModel.LevelData.GetPipeCapacity() != PipeCapacity.Capacity5)
+            // 设置生成区域高度
+            var pipeTotalHeight = InGameManager.Instance.pipeSizeConfig.GetTotalHigh(pipeCapacity);
+            spawn1Rect.SetSizeDeltaY(pipeTotalHeight);
+            // 超过5根管子时，第二行区域显示高度
+            spawn2Rect.SetSizeDeltaY(totalPipeCount > 5 ? pipeTotalHeight : 0);
+
+            // 屏幕适配：管子数量过多时缩放
+            if (totalPipeCount >= 5)
             {
-                InGameManager.Instance.root.localScale *= InGameManager.Instance.scale;
-            }
-            else if (pipeCount >= 5 && Context.CellMapModel.LevelData.GetPipeCapacity() == PipeCapacity.Capacity5)
-            {
-                InGameManager.Instance.root.localScale *= 0.9f;
-            }
-            else
-            {
-                return;
+                InGameManager.Instance.root.localScale *=
+                    pipeCapacity == PipeCapacity.Capacity5 ? 0.9f : InGameManager.Instance.scale;
+                ResetSpace(); // 重新计算间距
             }
 
-            ResetSpace();
+            // 重建布局确保生效
+            LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)GameStage.Instance.spawnPanel.transform);
         }
 
-        //根据当前比例适配
+        //根据当前比例适配间距
         private void ResetSpace()
         {
+            var model = Context.GetModel<InGameModel>();
             var spacing = GameStage.Instance.spawnRectTransform.spacing;
-            var pipeCount = (int)Context.CellMapModel.LevelData.pipeNumber;
-            var oneLinePipeCount = (pipeCount + 1) / 2;
-            if (pipeCount == 5)
+            var totalPipeCount = model.LevelData.pipeDataList.Count;
+            var oneLinePipeCount = (totalPipeCount + 1) / 2;
+            // 特殊处理：5根管子时全部放第一行
+            if (totalPipeCount == 5)
             {
                 oneLinePipeCount = 5;
             }
 
-            var pipeW = InGameManager.Instance.pipeSizeConfig.GetWidth();
-            var currentSize = pipeW * oneLinePipeCount + spacing * (oneLinePipeCount - 1);
-            currentSize *= InGameManager.Instance.root.localScale.x;
-            var w = 1080 - 20;
-            if ((currentSize - w) >= 10)
-            {
-                //总共溢出
-                var expend = currentSize - w;
+            var pipeWidth = InGameManager.Instance.pipeSizeConfig.GetWidth();
+            // 计算当前总宽度（含间距）
+            var currentTotalWidth = pipeWidth * oneLinePipeCount + spacing * (oneLinePipeCount - 1);
+            currentTotalWidth *= InGameManager.Instance.root.localScale.x;
+            var screenAvailableWidth = 1080 - 20; // 屏幕可用宽度（根据实际分辨率调整）
 
-                var spc = expend / oneLinePipeCount;
-              //  GameStage.Instance.spawnRectTransform.spacing = spacing - spc;
-              //  GameStage.Instance.spawnRectTransform2.spacing = spacing - spc;
-            }
-            else if ((w - currentSize) >= 10)
+            // 宽度溢出：减小间距
+            if (currentTotalWidth - screenAvailableWidth >= 10)
             {
-                var expend = w - currentSize;
-                var spc = expend / oneLinePipeCount;
-               // GameStage.Instance.spawnRectTransform.spacing = spacing + spc;
-               // GameStage.Instance.spawnRectTransform2.spacing = spacing + spc;
+                var overflowWidth = currentTotalWidth - screenAvailableWidth;
+                var spacingReduce = overflowWidth / oneLinePipeCount;
+                GameStage.Instance.spawnRectTransform.spacing = spacing - spacingReduce;
+                GameStage.Instance.spawnRectTransform2.spacing = spacing - spacingReduce;
+            }
+            // 宽度不足：增大间距
+            else if (screenAvailableWidth - currentTotalWidth >= 10)
+            {
+                var missingWidth = screenAvailableWidth - currentTotalWidth;
+                var spacingIncrease = missingWidth / oneLinePipeCount;
+                GameStage.Instance.spawnRectTransform.spacing = spacing + spacingIncrease;
+                GameStage.Instance.spawnRectTransform2.spacing = spacing + spacingIncrease;
             }
         }
 

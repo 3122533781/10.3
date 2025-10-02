@@ -1,35 +1,223 @@
 ﻿using Fangtang;
+using System; // 解决 Enum 未定义
 using System.Collections.Generic;
 using System.Linq;
 using _02.Scripts.InGame.UI;
 using _02.Scripts.LevelEdit;
-using UnityEngine;
+using UnityEngine; // 必须加，否则无法访问 Unity API
 
 public class InGameModel : ElementModel
 {
     public LevelData LevelData;
 
     public List<InGamePipeUI> LevelPipeList;
+    public List<PipeData> InactivePipeDataList = new List<PipeData>();
     public int temp = 0;
+
+    // 未激活管子索引（原有逻辑保留）
+    private int _currentInactiveIndex = 0;
 
     public InGameModel()
     {
         LevelPipeList = new List<InGamePipeUI>();
     }
 
+    /// <summary>
+    /// 顺序获取未激活管子数据（原有逻辑保留）
+    /// </summary>
+    public PipeData GetNextInactivePipeData()
+    {
+        if (InactivePipeDataList == null || InactivePipeDataList.Count == 0)
+        {
+            Debug.LogWarning("[InGameModel] 未激活管子列表为空，无法获取元素");
+            return null;
+        }
+
+        if (_currentInactiveIndex >= InactivePipeDataList.Count)
+        {
+            Debug.LogWarning("[InGameModel] 未激活管子已全部获取，无更多元素");
+            return null;
+        }
+
+        PipeData targetPipe = InactivePipeDataList[_currentInactiveIndex];
+        _currentInactiveIndex++;
+        Debug.Log($"[InGameModel] 成功获取未激活管子，索引：{_currentInactiveIndex - 1}，容量：{targetPipe.pipeCapacity}");
+        return targetPipe;
+    }
+
+    /// <summary>
+    /// 重置未激活管子索引（原有逻辑保留）
+    /// </summary>
+    public void ResetInactiveIndex()
+    {
+        _currentInactiveIndex = 0;
+        Debug.Log("[InGameModel] 未激活管子获取索引已重置");
+    }
+
+    /// <summary>
+    /// 核心功能：空管时用未激活数据生成新球（完全适配 InGamePipeUI）
+    /// </summary>
+    /// <param name="emptyPipe">空管子</param>
+    /// <returns>是否填充成功</returns>
+    public bool TryFillEmptyPipe(InGamePipeUI emptyPipe)
+    {
+        // 1. 基础校验（避免空引用）
+        if (emptyPipe == null)
+        {
+            Debug.LogError("[InGameModel] 传入的管子为空，无法填充新球");
+            return false;
+        }
+        if (emptyPipe.ballPrefab == null)
+        {
+            Debug.LogError("[InGameModel] InGamePipeUI 的 ballPrefab 未赋值，请检查序列化字段");
+            return false;
+        }
+
+        // 2. 获取未激活管子数据
+        PipeData newPipeData = GetNextInactivePipeData();
+        if (newPipeData == null)
+        {
+            Debug.LogWarning("[InGameModel] 无可用未激活管子数据，放弃填充空管");
+            return false;
+        }
+
+        // 3. 清空空管的残留球（用 InGamePipeUI 已有的 PopBall 方法）
+        ClearPipeAllBall(emptyPipe);
+
+        // 4. 根据新数据生成新球（用 Unity.Object.Instantiate，普通类必须带完整命名空间）
+        int targetCapacity = (int)newPipeData.pipeCapacity;
+        for (int i = 0; i < targetCapacity; i++)
+        {
+            // 4.1 实例化球（普通类必须用 UnityEngine.Object.Instantiate）
+            GameObject ballObj = UnityEngine.Object.Instantiate(
+                emptyPipe.ballPrefab.gameObject,
+                emptyPipe.ballVerticalLayout.transform
+            );
+            if (ballObj == null)
+            {
+                Debug.LogError($"[InGameModel] 实例化球失败，第 {i + 1} 个球跳过");
+                continue;
+            }
+
+            // 4.2 获取球UI组件
+            InGameBallUI newBall = ballObj.GetComponent<InGameBallUI>();
+            if (newBall == null)
+            {
+                UnityEngine.Object.Destroy(ballObj); // 普通类必须用完整命名空间
+                Debug.LogError($"[InGameModel] 球预制体缺少 InGameBallUI 组件，第 {i + 1} 个球跳过");
+                continue;
+            }
+
+            // 4.3 初始化球数据（根据新管子的专属类型）
+            BallData ballData = GenerateBallDataByPipeType(newPipeData);
+            newBall.InitBall(ballData); // 用 InGamePipeUI 已有的 InitBall 方法
+            newBall.name = $"NewBall_{ballData.type}_{i + 1}";
+
+            // 4.4 推入管子（用 InGamePipeUI 已有的 PushBall 方法）
+            emptyPipe.PushBall(newBall);
+
+            // 4.5 生成空物体（匹配 InGamePipeUI 的 GetAndInitPushToPos 逻辑）
+            emptyPipe.GetAndInitPushToPos(newBall, ballData);
+        }
+
+        // 5. 更新管子的核心配置（容量、canfull、专属类型等）
+        emptyPipe._pipeData = newPipeData;
+        emptyPipe.SetPipeSprite(); // 刷新管子外观（用 InGamePipeUI 已有的方法）
+        emptyPipe.CheckTop();      // 检查顶部球状态（用 InGamePipeUI 已有的方法）
+
+        Debug.Log($"[InGameModel] 空管填充完成！新容量：{targetCapacity}，专属类型：{newPipeData.exclusiveType}，canfull：{newPipeData.canfull}");
+        return true;
+    }
+
+    /// <summary>
+    /// 辅助方法：清空管子所有球（用 InGamePipeUI 的 PopBall 方法）
+    /// </summary>
+    private void ClearPipeAllBall(InGamePipeUI pipe)
+    {
+        if (pipe.BallLevelEdits == null) return;
+
+        // 循环弹出所有球并销毁（普通类必须用 UnityEngine.Object.Destroy）
+        while (pipe.BallLevelEdits.Count > 0)
+        {
+            InGameBallUI ballToRemove = pipe.PopBall();
+            if (ballToRemove != null && ballToRemove.gameObject != null)
+            {
+                UnityEngine.Object.Destroy(ballToRemove.gameObject);
+            }
+        }
+
+        // 清空空物体列表（匹配 InGamePipeUI 的 ControllerEmptyList 逻辑）
+        while (pipe._emptyList.Count > 0)
+        {
+            pipe.ControllerEmptyList();
+        }
+    }
+
+    /// <summary>
+    /// 辅助方法：根据管子类型生成对应球数据（解决 Random 歧义）
+    /// </summary>
+    private BallData GenerateBallDataByPipeType(PipeData pipeData)
+    {
+        // 专属类型管子：生成对应类型的球
+        if (pipeData.exclusiveType != Typeexclusive.None)
+        {
+            BallType matchType = BallType.ID1;
+            switch (pipeData.exclusiveType)
+            {
+                case Typeexclusive.Number2:
+                    matchType = BallType.ID2;
+                    break;
+                // 可扩展其他专属类型映射
+                default:
+                    matchType = (BallType)Enum.Parse(typeof(BallType), pipeData.exclusiveType.ToString());
+                    break;
+            }
+            return new BallData(matchType);
+        }
+        // 普通管子：随机生成不重复类型的球（用 UnityEngine.Random，解决歧义）
+        else
+        {
+            List<BallType> usedTypes = new List<BallType>();
+            int maxType = Enum.GetValues(typeof(BallType)).Length - 1; // 排除 None 类型
+
+            BallType randomType;
+            do
+            {
+                // 明确指定 UnityEngine.Random，解决 System.Random 和 Unity.Random 的歧义
+                randomType = (BallType)UnityEngine.Random.Range(1, maxType + 1);
+            } while (usedTypes.Contains(randomType) && usedTypes.Count < maxType);
+
+            usedTypes.Add(randomType);
+            return new BallData(randomType);
+        }
+    }
+
+    // 原有方法保留（修复空引用风险）
     public bool IsUseAddPipeTool()
     {
+        if (LevelData == null || LevelPipeList == null)
+        {
+            Debug.LogWarning("[InGameModel] LevelData 或 LevelPipeList 未初始化，无法判断是否使用加管子工具");
+            return false;
+        }
         return LevelPipeList.Count > (int)LevelData.GetPipeCount();
     }
 
     public bool CanAddPipe()
     {
-        if (LevelPipeList.Count == temp + 1 && LevelPipeList.Last().PipeLength() == LevelPipeList.First().PipeLength())
-            return true;
-        return false;
+        if (LevelPipeList == null || LevelPipeList.Count == 0)
+        {
+            Debug.LogWarning("[InGameModel] LevelPipeList 未初始化或为空，无法判断是否能加管子");
+            return false;
+        }
+        return LevelPipeList.Count == temp + 1 &&
+               LevelPipeList.Last().PipeLength() == LevelPipeList.First().PipeLength();
     }
 
     public void Dispose()
     {
+        LevelPipeList?.Clear();
+        InactivePipeDataList?.Clear();
+        LevelData = null;
     }
 }

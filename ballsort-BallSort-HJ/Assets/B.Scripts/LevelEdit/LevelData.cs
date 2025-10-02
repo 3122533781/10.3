@@ -84,12 +84,18 @@ namespace _02.Scripts.LevelEdit
     {
         public PipeCapacity pipeCapacity;
         public Common.Stack<BallData> ballDataStack;
-
+        public Typeexclusive exclusiveType;
+        public IsActive isactive;
+        public CanFull canfull;
         public PipeData(PipeCapacity pipeCapacity)
         {
             this.pipeCapacity = pipeCapacity;
             ballDataStack = new Common.Stack<BallData>();
-        }
+            exclusiveType = Typeexclusive.None; // 默认非专属
+            canfull = CanFull.Notfull;
+            isactive = IsActive.Istrue;
+        
+    }
 
         public BallData Pop()
         {
@@ -138,7 +144,25 @@ namespace _02.Scripts.LevelEdit
         Number9 = 9,
         Number11 = 11,
     }
+    public enum Typeexclusive
+    {
+        None=0,
+        Number2=2
 
+
+    }
+    [Serializable]
+    public enum IsActive
+    {
+        Istrue,
+        Isfalse
+    }
+    public enum CanFull
+    {
+        Canfull,
+        Notfull
+    }
+         
     [Serializable]
     public enum PipeCapacity
     {
