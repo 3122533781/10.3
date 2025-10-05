@@ -3,8 +3,10 @@ using _02.Scripts.Config;
 using ProjectSpace.Lei31Utils.Scripts.Framework.App;
 using ProjectSpace.Lei31Utils.Scripts.IAPModule;
 using ProjectSpace.Lei31Utils.Scripts.Utils2.Dialog;
+using RU;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Windows;
 
 namespace _02.Scripts.InGame.UI
 {
@@ -12,15 +14,23 @@ namespace _02.Scripts.InGame.UI
     {
         [SerializeField] private Button nextLevelButton;
         [SerializeField] private Text coinText;
+        [SerializeField] private Text LvelValue;
         [SerializeField] private InGameBoxReward boxReward;
         private RewardData _coinData;
         private RewardData _skinData;
-
+        private ThemeConfig config;
+        private void Awake()
+        {
+            config = Resources.Load<ThemeConfig>("Configs/ThemeConfig");
+        }
         private void OnEnable()
         {
             _coinData = Context.CellMapModel.LevelData.GetRandomCoin();
             nextLevelButton.onClick.AddListener(NextLevelButton);
             coinText.text = $"X{_coinData.count}";
+            LvelValue.text =$"距离开启新玩法还剩{CalculateLevel()}局";
+            if (CalculateLevel() == 0)
+                LvelValue.gameObject.SetActive(false);
             boxReward.Init(_coinData);
 
             boxReward.watchAdButton.SetActiveVirtual(Game.Instance.LevelModel.GetRate(_coinData.count) >= 100);
@@ -75,7 +85,23 @@ namespace _02.Scripts.InGame.UI
                     CopiesType.SpecialLevel, forceShowAd: true);
         }
 
+        private int  CalculateLevel()
+        {
+            int max = Game.Instance.LevelModel.MaxUnlockLevel.Value;
+            int[] levels = config.face_unlock_levels;
 
+            // 遍历找到第一个大于 input 的值
+            for (int i = 0; i < levels.Length; i++)
+            {
+                if (levels[i] > max)
+                {
+                    return levels[i] - max;
+                }
+            }
+
+            // 如果 input 大于等于最后一个值，返回 0 或其他默认值
+            return 0;
+        }
         private void EnterNextLevel()
         {
             if (Game.Instance.LevelModel.CopiesType == CopiesType.Thread)
